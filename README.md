@@ -1,100 +1,60 @@
-# Bras robotique à trois axes
+# Three-axis robot arm
 
-🇫🇷 [Français](#français) · 🇬🇧 [English](#english)
+**Try the tool:** https://valentin-auger-laboratoire.github.io/portfolio/outils/bras-robotique/
 
-**Essayer l'outil :** https://valentin-auger-laboratoire.github.io/portfolio/outils/bras-robotique/
+## What the tool does
+Simulation of a planar robot arm with three joints (shoulder, elbow, wrist), seen from the side. It is written in plain HTML / CSS / JavaScript, with no library.
 
----
+**Driving the arm**
+- **Joint by joint** (forward kinematics): one slider per motor.
+- **By tool position** (inverse kinematics): click or drag in the area, and the arm computes its angles.
+  - **Exact formula**: the wrist is placed first, then the shoulder-elbow-wrist triangle is solved with the law of cosines. Both solutions, elbow up and elbow down, are drawn.
+  - **Numerical method**: damped least squares (Levenberg-Marquardt) on the Jacobian, respecting the joint limits, with a convergence curve.
+- Workspace, joint limits, out-of-reach targets flagged.
+- **Manipulability** w = √det(J·Jᵀ) and its ellipse at the end of the arm. Warning near singularities (arm stretched out or folded).
 
-## Français
+**Trajectories**
+- **Joint** mode: each motor reaches its final angle, synchronised on the slowest one, and the tool follows a curve.
+- **Cartesian** mode: the tool follows a straight line, and the angles are recomputed at every instant.
+- **Trapezoidal** velocity profile (or triangular for short moves), with adjustable speed and acceleration.
+- Paths: pick and place, straight line, circle, square, zigzag suture.
+- Plots of the motor angles and speeds. Impossible paths (out of reach, joint limits) are refused.
 
-### Ce que fait l'outil
-Simulation d'un bras robotique plan à trois articulations (épaule, coude, poignet), vu de côté. Elle est écrite en HTML / CSS / JavaScript pur, sans bibliothèque.
+**Torques and accuracy**
+- Static torque at each motor, from the masses of the links, the motors and the payload.
+- Worst case (arm stretched horizontally) and torque to plan for with a safety factor.
+- Shoulder torque as a function of its angle.
+- **Accuracy at the end of the arm** from the encoder resolution (n bits), to first order: |J|·Δq.
 
-**Piloter le bras**
-- **Axe par axe** (cinématique directe) : un curseur par moteur.
-- **Par la position de l'outil** (cinématique inverse) : on clique ou on glisse dans la zone, et le bras calcule ses angles.
-  - **Formule exacte** : on place le poignet, puis on résout le triangle épaule-coude-poignet par la loi des cosinus. Les deux solutions, coude haut et coude bas, sont dessinées.
-  - **Méthode numérique** : moindres carrés amortis (Levenberg-Marquardt) sur la jacobienne, avec respect des butées, et courbe de convergence.
-- Espace de travail, butées articulaires, cibles hors d'atteinte signalées.
-- **Manipulabilité** w = √det(J·Jᵀ) et son ellipse en bout de bras. Alerte près des singularités (bras tendu ou replié).
-
-**Trajectoires**
-- Mode **articulaire** : chaque moteur rejoint son angle final, synchronisé sur le plus lent, et l'outil décrit une courbe.
-- Mode **cartésien** : l'outil suit la ligne droite, et les angles sont recalculés à chaque instant.
-- Profil de vitesse **trapézoïdal** (ou triangulaire pour les petits déplacements), avec vitesse et accélération réglables.
-- Trajets : prendre et poser, ligne droite, cercle, carré, suture en zigzag.
-- Graphes des angles et des vitesses des moteurs. Les trajets impossibles (hors de portée, butées) sont refusés.
-
-**Couples et précision**
-- Couple statique à chaque moteur, selon les masses des segments, des moteurs et de la charge portée.
-- Pire cas (bras tendu à l'horizontale) et couple à prévoir avec un coefficient de sécurité.
-- Couple à l'épaule selon son angle.
-- **Précision en bout de bras** selon la résolution des codeurs (n bits), au premier ordre : |J|·Δq.
-
-### Fichiers
-| Fichier | Rôle |
+## Files
+| File | Purpose |
 |---|---|
-| `robot.js` | Moteur : cinématique directe et inverse, jacobienne, manipulabilité, espace de travail, profil trapézoïdal, planification, couples (testable avec Node) |
-| `index.html` | Interface et animation, bilingue FR / EN |
-| `tests/test.js` | Tests du moteur |
+| `robot.js` | Engine: forward and inverse kinematics, Jacobian, manipulability, workspace, trapezoidal profile, planning, torques (testable with Node) |
+| `index.html` | Interface and animation, French / English |
+| `tests/test.js` | Engine tests |
 
-### Lancer les tests
-```bash
-node tests/test.js
-```
-Environ 32 000 vérifications :
-- cinématique directe sur des cas calculés à la main ;
-- **cinématique inverse exacte sur 5 000 poses tirées au hasard**, retrouvées à 10⁻¹² près, la pose de départ faisant toujours partie des deux solutions ;
-- jacobienne comparée aux différences finies ;
-- manipulabilité nulle aux singularités et maximale coude à 90° ;
-- méthode numérique : plus de 95 % de convergence depuis un départ proche, échec signalé pour une cible inatteignable ;
-- profil trapézoïdal (durée, symétrie, vitesse jamais dépassée) ;
-- trajectoire cartésienne rectiligne, écart de la trajectoire articulaire ;
-- couples comparés au calcul à la main.
-
-### Limites
-- Bras **plan** à trois axes : pas de rotation de la base ni de cinématique 3D.
-- Couples **statiques** : les efforts dus à l'accélération (dynamique) ne sont pas calculés.
-- La méthode numérique est **locale** : partie d'une position éloignée, elle peut s'arrêter sur une butée ou un minimum local (environ 60 % de réussite depuis une position quelconque). C'est pour ça que le bras part de sa position actuelle.
-- Pas de détection de collision du bras avec lui-même ou avec la table.
-
-### Utiliser en local
-Ouvrir `index.html` dans un navigateur.
-
----
-
-## English
-
-### What the tool does
-Simulation of a planar robot arm with three joints (shoulder, elbow, wrist), seen from the side, in plain HTML / CSS / JavaScript.
-
-- **Drive**:
-  - joint by joint (forward kinematics), or by tool position (inverse kinematics);
-  - the exact solution (law of cosines, elbow up and elbow down), or the numerical one (damped least squares on the Jacobian, with joint limits);
-  - workspace, manipulability ellipse, singularity warnings.
-- **Trajectories**: joint-space or Cartesian (straight line), trapezoidal velocity profile, pick and place, line, circle, square, zigzag suture; joint angle and speed plots.
-- **Torques and accuracy**:
-  - static motor torques from link, motor and payload masses, with the worst case and a safety factor;
-  - tool accuracy from encoder resolution.
-
-### Tests
+## Running the tests
 ```bash
 node tests/test.js
 ```
 About 32,000 checks:
-- exact inverse kinematics on 5,000 random poses;
-- Jacobian versus finite differences;
-- singularities;
-- numerical convergence;
-- trapezoidal profile;
-- straight Cartesian paths;
-- hand-computed torques.
+- forward kinematics on hand-computed cases;
+- **exact inverse kinematics on 5,000 random poses**, recovered to within 10⁻¹², the starting pose always being one of the two solutions;
+- Jacobian compared with finite differences;
+- zero manipulability at singularities and maximum with the elbow at 90°;
+- numerical method: over 95 % convergence from a nearby start, failure reported for an unreachable target;
+- trapezoidal profile (duration, symmetry, speed never exceeded);
+- straight Cartesian trajectory, deviation of the joint trajectory;
+- torques compared with hand calculation.
 
-### Limits
-- Planar arm, static torques only.
-- Local numerical solver.
-- No collision detection.
+## Limitations
+- **Planar** three-axis arm: no base rotation and no 3D kinematics.
+- **Static** torques: forces due to acceleration (dynamics) are not computed.
+- The numerical method is **local**: starting from a distant position, it can stop on a joint limit or a local minimum (about 60 % success from an arbitrary position). This is why the arm starts from its current position.
+- No collision detection of the arm with itself or with the table.
+
+## Running locally
+Open `index.html` in a browser.
 
 ---
 
